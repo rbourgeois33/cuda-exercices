@@ -37,3 +37,22 @@ REGISTER_VECTOR_ADD("naive", vector_add_naive);
 // ---------------------------------------------------------------------------
 //  TODO: your versions
 // ---------------------------------------------------------------------------
+struct vector_add_kernel {
+  // classic CUDA:  __global__ void vector_add_naive_kernel(const float* a, const float* b, float* c, int n)
+  template <class Config>
+  __device__ void operator()(Config config, cuda::std::span<const float> a, cuda::std::span<const float> b,
+                             cuda::std::span<float> c) {
+    auto i = cuda::gpu_thread.rank(cuda::grid, config);  // classic CUDA: int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < c.size()) c[i] = a[i] + b[i];                // classic CUDA: if (i < n) c[i] = a[i] + b[i];
+  }
+};
+
+void vector_add(ex::Context& ctx, const ex::fvec& a, const ex::fvec& b, ex::fvec& c) {
+  constexpr int threads_per_block = 64;
+  auto config = cuda::distribute<threads_per_block>(int(c.size()));
+  // classic CUDA: int num_blocks = (n + threads_per_block - 1) / threads_per_block;
+
+  cuda::launch(ctx.stream, config, vector_add_kernel{}, a, b, c);
+  // classic CUDA: vector_add_naive_kernel<<<num_blocks, threads_per_block, 0, stream>>>(a_ptr, b_ptr, c_ptr, n);
+}
+REGISTER_VECTOR_ADD("dyhia", vector_add);

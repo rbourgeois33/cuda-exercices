@@ -37,3 +37,22 @@ REGISTER_HISTOGRAM("naive", histogram_naive);
 // ---------------------------------------------------------------------------
 //  TODO: your versions
 // ---------------------------------------------------------------------------
+struct histogram_kernel {
+  template <class Config>
+  __device__ void operator()(Config config, cuda::std::span<const float> in, cuda::std::span<unsigned> hist) {
+    auto i = cuda::gpu_thread.rank(cuda::grid, config);
+    if (i >= in.size()) return;
+    float x = in[i];
+    if (x >= 0.f && x < 1.f) {
+      int b = int(x * hist.size());
+      cuda::atomic_ref<unsigned, cuda::thread_scope_device>(hist[b]).fetch_add(1, cuda::memory_order_relaxed);
+    }
+  }
+};
+
+void histogram(ex::Context& ctx, const ex::fvec& in, ex::dvec<unsigned>& hist) {
+  cuda::fill_bytes(ctx.stream, hist, 0);  // hist holds garbage on entry
+  auto config = cuda::distribute<256>(int(in.size()));
+  cuda::launch(ctx.stream, config, histogram_naive_kernel{}, in, hist);
+}
+REGISTER_HISTOGRAM("dyhia", histogram);
