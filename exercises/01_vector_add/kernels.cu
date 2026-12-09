@@ -60,7 +60,7 @@ struct vector_add_grid_stride_loop_kernel {
 void vector_add_grid_stride_loop(ex::Context& ctx, const ex::fvec& a, const ex::fvec& b, ex::fvec& c) {
   int constexpr threads_per_block = 256;
   // Static: evaluated once
-  static int const max_threads_per_sm = ctx.device.attribute(cuda::device_attributes::max_threads_per_multiprocessor);
+  static int const max_threads_per_sm = ctx.max_threads_per_multiprocessor;
   static const int block_per_sm = max_threads_per_sm / threads_per_block;
 
   static const int num_sms = ctx.num_sms;
@@ -102,7 +102,7 @@ struct vector_add_vecto_kernel {
 void vector_add_vecto(ex::Context& ctx, const ex::fvec& a, const ex::fvec& b, ex::fvec& c) {
   int constexpr threads_per_block = 256;
   // Static: evaluated once
-  static int const max_threads_per_sm = ctx.device.attribute(cuda::device_attributes::max_threads_per_multiprocessor);
+  static int const max_threads_per_sm = ctx.max_threads_per_multiprocessor;
   static const int block_per_sm = max_threads_per_sm / threads_per_block;
 
   static const int num_sms = ctx.num_sms;
