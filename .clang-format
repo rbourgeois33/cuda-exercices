@@ -1,4 +1,3 @@
 BasedOnStyle: Google
 ColumnLimit: 120
 SortIncludes: Never   # keep the include order as written
-

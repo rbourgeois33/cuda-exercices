@@ -15,7 +15,7 @@
 #pragma once
 #include "harness.cuh"
 
-using GemmFn = std::function<void(ex::Context& ctx, const ex::fvec& a, const ex::fvec& b, ex::fvec& c, int m, int n,
-                                  int k)>;
+using GemmFn =
+    std::function<void(ex::Context& ctx, const ex::fvec& a, const ex::fvec& b, ex::fvec& c, int m, int n, int k)>;
 
 #define REGISTER_GEMM(name, fn) EX_REGISTER(GemmFn, name, fn)

@@ -47,13 +47,11 @@ struct Gemm {
   Gemm& operator=(const Gemm&) = delete;
 
   std::vector<Case> check_cases() {
-    return {{1, 1, 1},     {1, 1, 1000},   {1, 1000, 1},   {1000, 1, 1},     {2, 3, 4},
-            {31, 33, 17},  {32, 32, 32},   {33, 31, 65},   {64, 64, 64},     {100, 257, 33},
+    return {{1, 1, 1},       {1, 1, 1000},  {1, 1000, 1},  {1000, 1, 1},     {2, 3, 4},
+            {31, 33, 17},    {32, 32, 32},  {33, 31, 65},  {64, 64, 64},     {100, 257, 33},
             {257, 100, 129}, {1, 4097, 63}, {4097, 1, 63}, {127, 129, 1025}, {1023, 1025, 513}};
   }
-  Case bench_case(const ex::Args& a) {
-    return {int(a.get("m", 4096)), int(a.get("n", 4096)), int(a.get("k", 4096))};
-  }
+  Case bench_case(const ex::Args& a) { return {int(a.get("m", 4096)), int(a.get("n", 4096)), int(a.get("k", 4096))}; }
 
   Case cs{};
   std::vector<double> ref, bound;  // expected C, and sum_p |A[i][p]| * |B[p][j]|
