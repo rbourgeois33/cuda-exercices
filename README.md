@@ -1,6 +1,6 @@
 # CUDA kernel exercises
 
-Six classic GPU patterns, written in modern CUDA C++ (CCCL runtime: `cuda::launch`,
+Seven classic GPU patterns, written in modern CUDA C++ (CCCL runtime: `cuda::launch`,
 `cuda::device_buffer`, `cuda::std::span`, no raw `cudaMalloc`), each with a test bed
 that checks your kernels on awkward sizes and benchmarks them against the GPU's
 speed of light (SOL) and against CUB (cuBLAS for the matrix multiplication).
@@ -13,6 +13,7 @@ speed of light (SOL) and against CUB (cuBLAS for the matrix multiplication).
 | 04 | histogram | medium | `exercises/04_histogram/kernels.cu` |
 | 05 | inclusive scan (prefix sum) | hard | `exercises/05_scan/kernels.cu` |
 | 06 | matrix multiplication (SGEMM) `C = A * B` | hard | `exercises/06_gemm/kernels.cu` |
+| 07 | 3D transpose `out[k][j][i] = in[i][j][k]` | hard | `exercises/07_transpose3d/kernels.cu` |
 
 ## Build
 
@@ -41,10 +42,12 @@ No GPU on the machine where you build? Give the architecture: `-DCMAKE_CUDA_ARCH
 ./build/bin/scan --impl v1,v2     # skip the (very slow) naive version
 ./build/bin/histogram --skew 0.9  # 90% of the samples in one bin
 ./build/bin/gemm --m 2048 --n 2048 --k 2048
+./build/bin/transpose3d --n0 256 --n1 256 --n2 1024
 ```
 
 Other options: `--n N` (problem size), `--rows R --cols C` (transpose), `--bins B` (histogram),
 `--m M --n N --k K` (gemm, default 4096 each),
+`--n0 --n1 --n2` (3D transpose, default 512 each),
 `--iters N`, `--warmup N`, `--no-ref`.
 
 Example output:
@@ -61,10 +64,10 @@ Benchmark: n=134217728, 536.87 MB moved, median of 20 runs
   naive                              1013.5        530      16%    0.19x  ok
 ```
 
-* **%SOL**: achieved bandwidth / theoretical DRAM bandwidth. Exercises 01 to 05 are memory bound.
+* **%SOL**: achieved bandwidth / theoretical DRAM bandwidth. Exercises 01 to 05 and 07 are memory bound.
   The matrix multiplication is compute bound: it is measured in GFLOP/s, and its %SOL is relative
   to the FP32 peak of the CUDA cores (SMs x FP32 units per SM x 2 x clock, no tensor cores).
-* **vs ref**: speed relative to the CUB (cuBLAS for the gemm) reference. The transpose has no
+* **vs ref**: speed relative to the CUB (cuBLAS for the gemm) reference. The transposes have no
   reference (CUB has none): compare it to %SOL only.
 
 ## Where to start
