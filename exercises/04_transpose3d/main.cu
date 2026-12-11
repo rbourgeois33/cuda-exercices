@@ -12,12 +12,10 @@ struct Transpose3d {
   static const char* name() { return "04 3D transpose"; }
 
   std::vector<Case> check_cases() {
-    return {{1, 1, 1},    {1, 1, 1000},   {1000, 1, 1},  {1, 1000, 1},  {2, 3, 5},     {31, 33, 35},
-            {32, 32, 32}, {17, 1, 513},   {513, 1, 17},  {100, 70, 129}, {3, 257, 255}, {255, 3, 257}};
+    return {{1, 1, 1},    {1, 1, 1000}, {1000, 1, 1}, {1, 1000, 1},   {2, 3, 5},     {31, 33, 35},
+            {32, 32, 32}, {17, 1, 513}, {513, 1, 17}, {100, 70, 129}, {3, 257, 255}, {255, 3, 257}};
   }
-  Case bench_case(const ex::Args& a) {
-    return {int(a.get("n0", 512)), int(a.get("n1", 512)), int(a.get("n2", 512))};
-  }
+  Case bench_case(const ex::Args& a) { return {int(a.get("n0", 512)), int(a.get("n1", 512)), int(a.get("n2", 512))}; }
 
   Case cs{};
   std::vector<float> ref;
@@ -42,7 +40,8 @@ struct Transpose3d {
     for (std::size_t k = 0; k < h.size(); ++k)
       if (!(h[k] == ref[k]))
         return "out[" + std::to_string(k / (std::size_t(cs.n1) * cs.n0)) + "][" + std::to_string(k / cs.n0 % cs.n1) +
-               "][" + std::to_string(k % cs.n0) + "] = " + std::to_string(h[k]) + ", expected " + std::to_string(ref[k]);
+               "][" + std::to_string(k % cs.n0) + "] = " + std::to_string(h[k]) + ", expected " +
+               std::to_string(ref[k]);
     return "";
   }
 };
