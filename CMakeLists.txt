@@ -73,7 +73,10 @@ foreach(dir ${EXERCISES})
     add_executable(${exe} ${srcs})
     target_include_directories(${exe} PRIVATE ${CMAKE_SOURCE_DIR}/common ${dir})
     target_link_libraries(${exe} PRIVATE CCCL::CCCL CUDA::cudart_static CUDA::cuda_driver)
-    set_target_properties(${exe} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+    # BUILD_RPATH: find the toolkit's shared libraries (cuBLAS) at run time
+    # without LD_LIBRARY_PATH
+    set_target_properties(${exe} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
+                                            BUILD_RPATH "${CUDAToolkit_LIBRARY_DIR}")
     # Tile kernels: every *tile*.cuh of the folder is compiled through its own
     # generated .cu with -enable-tile (only those translation units get tile
     # codegen; the other files are untouched).
