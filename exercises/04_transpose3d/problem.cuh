@@ -1,4 +1,4 @@
-// Exercise 07 — 3D transpose (hard)
+// Exercise 04 — 3D transpose (medium)
 //
 //   in  : n0 x n1 x n2 array, row-major     in[(i0 * n1 + i1) * n2 + i2]
 //   out : n2 x n1 x n0 array, row-major     out[(i2 * n1 + i1) * n0 + i0] = in[(i0 * n1 + i1) * n2 + i2]

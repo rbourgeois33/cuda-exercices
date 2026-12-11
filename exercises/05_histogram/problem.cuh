@@ -1,4 +1,4 @@
-// Exercise 04 — histogram (medium)
+// Exercise 05 — histogram (medium)
 //
 //   nbins = hist.size()
 //   for every sample x in `in`:

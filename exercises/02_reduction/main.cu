@@ -1,4 +1,4 @@
-// Test bed for exercise 03 (you do not need to edit this file).
+// Test bed for exercise 02 (you do not need to edit this file).
 #include "problem.cuh"
 
 #include <cub/device/device_reduce.cuh>
@@ -10,7 +10,7 @@ struct Reduce {
     std::string label() const { return "n=" + std::to_string(n); }
     double bytes() const { return 1.0 * n * sizeof(float); }
   };
-  static const char* name() { return "03 reduction: out = sum(in)"; }
+  static const char* name() { return "02 reduction: out = sum(in)"; }
   static const char* reference_name() { return "cub Reduce::Sum"; }
 
   std::vector<Case> check_cases() {

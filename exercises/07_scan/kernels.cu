@@ -1,5 +1,5 @@
 // =============================================================================
-//  Exercise 05 — inclusive scan:   out[i] = in[0] + ... + in[i]
+//  Exercise 07 — inclusive scan:   out[i] = in[0] + ... + in[i]
 //
 //  Signature:
 //      void my_impl(ex::Context& ctx, const ex::fvec& in, ex::fvec& out);

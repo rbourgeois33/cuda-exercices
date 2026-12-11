@@ -9,6 +9,11 @@
 // =============================================================================
 #include "problem.cuh"
 
+#include <cuda/std/mdspan>
+
+using matrix_view = cuda::std::mdspan<float, cuda::std::dextents<std::size_t, 2>>;  // row-major 2D view
+using const_matrix_view = cuda::std::mdspan<const float, cuda::std::dextents<std::size_t, 2>>;
+
 // ---------------------------------------------------------------------------
 //  naive: one thread per element of C, each computes a dot product of length k
 //  straight from global memory
@@ -16,15 +21,19 @@
 struct gemm_naive_kernel {
   // classic CUDA:  __global__ void gemm_naive_kernel(const float* a, const float* b, float* c, int m, int n, int k)
   template <class Config>
-  __device__ void operator()(Config config, cuda::std::span<const float> a, cuda::std::span<const float> b,
-                             cuda::std::span<float> c, int m, int n, int k) {
+  __device__ void operator()(Config config, cuda::std::span<const float> a_span, cuda::std::span<const float> b_span,
+                             cuda::std::span<float> c_span, int m, int n, int k) {
+    const_matrix_view a(a_span.data(), m, k);  // a(i, p)
+    const_matrix_view b(b_span.data(), k, n);  // b(p, j)
+    matrix_view c(c_span.data(), m, n);        // c(i, j)
+
     auto idx = cuda::gpu_thread.index(cuda::grid, config);  // 3D index of this thread in the grid
     int j = idx.x;  // column of C   classic CUDA: int j = blockIdx.x * blockDim.x + threadIdx.x;
     int i = idx.y;  // row of C      classic CUDA: int i = blockIdx.y * blockDim.y + threadIdx.y;
     if (i < m && j < n) {
       float sum = 0.f;
-      for (int p = 0; p < k; ++p) sum += a[std::size_t(i) * k + p] * b[std::size_t(p) * n + j];
-      c[std::size_t(i) * n + j] = sum;
+      for (int p = 0; p < k; ++p) sum += a(i, p) * b(p, j);
+      c(i, j) = sum;
     }
   }
 };

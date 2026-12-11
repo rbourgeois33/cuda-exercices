@@ -8,12 +8,16 @@ speed of light (SOL) and against CUB (cuBLAS for the matrix multiplication).
 | # | exercise | level | file to edit |
 |---|----------|-------|--------------|
 | 01 | vector add `c = a + b` | easy | `exercises/01_vector_add/kernels.cu` |
-| 02 | matrix transpose | medium | `exercises/02_transpose/kernels.cu` |
-| 03 | reduction (sum) | medium | `exercises/03_reduction/kernels.cu` |
-| 04 | histogram | medium | `exercises/04_histogram/kernels.cu` |
-| 05 | inclusive scan (prefix sum) | hard | `exercises/05_scan/kernels.cu` |
+| 02 | reduction (sum) | medium | `exercises/02_reduction/kernels.cu` |
+| 03 | 2D matrix transpose | medium | `exercises/03_transpose/kernels.cu` |
+| 04 | 3D transpose `out[k][j][i] = in[i][j][k]` | medium | `exercises/04_transpose3d/kernels.cu` |
+| 05 | histogram | medium | `exercises/05_histogram/kernels.cu` |
 | 06 | matrix multiplication (SGEMM) `C = A * B` | hard | `exercises/06_gemm/kernels.cu` |
-| 07 | 3D transpose `out[k][j][i] = in[i][j][k]` | hard | `exercises/07_transpose3d/kernels.cu` |
+| 07 | inclusive scan (prefix sum) | extra hard | `exercises/07_scan/kernels.cu` |
+
+For the scan, the reference paper is D. Merrill and M. Garland,
+[*Single-pass Parallel Prefix Scan with Decoupled Look-back*](https://research.nvidia.com/publication/2016-03_single-pass-parallel-prefix-scan-decoupled-look-back)
+(NVIDIA, 2016): the algorithm behind CUB's scan.
 
 ## Build
 
@@ -64,7 +68,7 @@ Benchmark: n=134217728, 536.87 MB moved, median of 20 runs
   naive                              1013.5        530      16%    0.19x  ok
 ```
 
-* **%SOL**: achieved bandwidth / theoretical DRAM bandwidth. Exercises 01 to 05 and 07 are memory bound.
+* **%SOL**: achieved bandwidth / theoretical DRAM bandwidth. All exercises except 06 are memory bound.
   The matrix multiplication is compute bound: it is measured in GFLOP/s, and its %SOL is relative
   to the FP32 peak of the CUDA cores (SMs x FP32 units per SM x 2 x clock, no tensor cores).
 * **vs ref**: speed relative to the CUB (cuBLAS for the gemm) reference. The transposes have no

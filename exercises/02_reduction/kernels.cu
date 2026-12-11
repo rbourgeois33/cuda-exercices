@@ -1,5 +1,5 @@
 // =============================================================================
-//  Exercise 03 — reduction:   out[0] = sum(in)
+//  Exercise 02 — reduction:   out[0] = sum(in)
 //
 //  Signature:
 //      void my_impl(ex::Context& ctx, const ex::fvec& in, ex::fvec& out);   // out.size() == 1

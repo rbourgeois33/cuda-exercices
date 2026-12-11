@@ -1,4 +1,4 @@
-// Test bed for exercise 04 (you do not need to edit this file).
+// Test bed for exercise 05 (you do not need to edit this file).
 #include "problem.cuh"
 
 #include <cub/device/device_histogram.cuh>
@@ -16,7 +16,7 @@ struct Histogram {
     }
     double bytes() const { return 1.0 * n * sizeof(float); }
   };
-  static const char* name() { return "04 histogram of samples in [0,1)"; }
+  static const char* name() { return "05 histogram of samples in [0,1)"; }
   static const char* reference_name() { return "cub HistogramEven"; }
 
   std::vector<Case> check_cases() {

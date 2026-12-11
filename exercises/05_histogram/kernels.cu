@@ -1,5 +1,5 @@
 // =============================================================================
-//  Exercise 04 — histogram:   hist[int(x * nbins)]++  for every x in [0,1)
+//  Exercise 05 — histogram:   hist[int(x * nbins)]++  for every x in [0,1)
 //
 //  Signature:
 //      void my_impl(ex::Context& ctx, const ex::fvec& in, ex::dvec<unsigned>& hist);

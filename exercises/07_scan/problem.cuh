@@ -1,4 +1,4 @@
-// Exercise 05 — inclusive scan / prefix sum (hard)
+// Exercise 07 — inclusive scan / prefix sum (extra hard)
 //
 //   out[i] = in[0] + in[1] + ... + in[i]        for i in [0, n),   n = in.size() >= 1
 //

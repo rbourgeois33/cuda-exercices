@@ -1,5 +1,5 @@
 // =============================================================================
-//  Exercise 07 — 3D transpose:   out[i2][i1][i0] = in[i0][i1][i2]
+//  Exercise 04 — 3D transpose:   out[i2][i1][i0] = in[i0][i1][i2]
 //
 //  `in` is n0 x n1 x n2 (row-major), `out` is n2 x n1 x n0 (row-major).
 //
@@ -9,17 +9,24 @@
 // =============================================================================
 #include "problem.cuh"
 
+#include <cuda/std/mdspan>
+
 // ---------------------------------------------------------------------------
 //  naive: one thread per element, 3D grid over the input (x along i2)
 // ---------------------------------------------------------------------------
+using cube_view = cuda::std::mdspan<float, cuda::std::dextents<std::size_t, 3>>;  // row-major 3D view
+using const_cube_view = cuda::std::mdspan<const float, cuda::std::dextents<std::size_t, 3>>;
+
 struct transpose3d_naive_kernel {
   template <class Config>
-  __device__ void operator()(Config config, cuda::std::span<const float> in, cuda::std::span<float> out, int n0,
-                             int n1, int n2) {
+  __device__ void operator()(Config config, cuda::std::span<const float> in_span, cuda::std::span<float> out_span,
+                             int n0, int n1, int n2) {
+    const_cube_view in(in_span.data(), n0, n1, n2);  // in(i0, i1, i2)
+    cube_view out(out_span.data(), n2, n1, n0);      // out(i2, i1, i0)
+
     auto idx = cuda::gpu_thread.index(cuda::grid, config);  // 3D index of this thread in the grid
     const int i0 = idx.z, i1 = idx.y, i2 = idx.x;
-    if (i0 < n0 && i1 < n1 && i2 < n2)
-      out[(std::size_t(i2) * n1 + i1) * n0 + i0] = in[(std::size_t(i0) * n1 + i1) * n2 + i2];
+    if (i0 < n0 && i1 < n1 && i2 < n2) out(i2, i1, i0) = in(i0, i1, i2);
   }
 };
 

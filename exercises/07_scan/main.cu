@@ -1,4 +1,4 @@
-// Test bed for exercise 05 (you do not need to edit this file).
+// Test bed for exercise 07 (you do not need to edit this file).
 #include "problem.cuh"
 
 #include <cub/device/device_scan.cuh>
@@ -10,7 +10,7 @@ struct Scan {
     std::string label() const { return "n=" + std::to_string(n); }
     double bytes() const { return 2.0 * n * sizeof(float); }
   };
-  static const char* name() { return "05 inclusive scan (prefix sum)"; }
+  static const char* name() { return "07 inclusive scan (prefix sum)"; }
   static const char* reference_name() { return "cub InclusiveSum"; }
 
   // Sizes are kept moderate so that the naive version finishes quickly.

@@ -1,4 +1,4 @@
-// Exercise 02 — matrix transpose (medium)
+// Exercise 03 — matrix transpose (medium)
 //
 //   in  : rows x cols matrix, row-major     in[r * cols + c]
 //   out : cols x rows matrix, row-major     out[c * rows + r] = in[r * cols + c]

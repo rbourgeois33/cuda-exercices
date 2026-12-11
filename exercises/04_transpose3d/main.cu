@@ -1,4 +1,4 @@
-// Test bed for exercise 07 (you do not need to edit this file).
+// Test bed for exercise 04 (you do not need to edit this file).
 #include "problem.cuh"
 
 struct Transpose3d {
@@ -9,7 +9,7 @@ struct Transpose3d {
     double bytes() const { return 2.0 * n0 * n1 * n2 * sizeof(float); }
   };
   // There is no transpose in CUB: no reference, compare to %SOL only.
-  static const char* name() { return "07 3D transpose"; }
+  static const char* name() { return "04 3D transpose"; }
 
   std::vector<Case> check_cases() {
     return {{1, 1, 1},    {1, 1, 1000},   {1000, 1, 1},  {1, 1000, 1},  {2, 3, 5},     {31, 33, 35},

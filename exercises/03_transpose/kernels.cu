@@ -1,5 +1,5 @@
 // =============================================================================
-//  Exercise 02 — matrix transpose:   out[c][r] = in[r][c]
+//  Exercise 03 — matrix transpose:   out[c][r] = in[r][c]
 //
 //  `in` is rows x cols (row-major), `out` is cols x rows (row-major).
 //
@@ -9,16 +9,24 @@
 // =============================================================================
 #include "problem.cuh"
 
+#include <cuda/std/mdspan>
+
+using matrix_view = cuda::std::mdspan<float, cuda::std::dextents<std::size_t, 2>>;  // row-major 2D view
+using const_matrix_view = cuda::std::mdspan<const float, cuda::std::dextents<std::size_t, 2>>;
+
 // ---------------------------------------------------------------------------
 //  naive: one thread per element, 2D grid
 // ---------------------------------------------------------------------------
 struct transpose_naive_kernel {
   template <class Config>
-  __device__ void operator()(Config config, cuda::std::span<const float> in, cuda::std::span<float> out, int rows,
-                             int cols) {
+  __device__ void operator()(Config config, cuda::std::span<const float> in_span, cuda::std::span<float> out_span,
+                             int rows, int cols) {
+    const_matrix_view in(in_span.data(), rows, cols);  // in(r, c)
+    matrix_view out(out_span.data(), cols, rows);      // out(c, r)
+
     auto idx = cuda::gpu_thread.index(cuda::grid, config);  // 3D index of this thread in the grid
     int c = idx.x, r = idx.y;
-    if (r < rows && c < cols) out[std::size_t(c) * rows + r] = in[std::size_t(r) * cols + c];
+    if (r < rows && c < cols) out(c, r) = in(r, c);
   }
 };
 

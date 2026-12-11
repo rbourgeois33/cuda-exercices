@@ -32,7 +32,7 @@ endif()
 
 # CUDA Tile C++ (__tile_global__ kernels): needs the CUDA Toolkit >= 13.3 and
 # a GPU >= sm_80.  Tile kernels go in files named *tile*.cuh inside an
-# exercise folder (e.g. exercises/03_reduction/kernel_tile.cuh).
+# exercise folder (e.g. exercises/02_reduction/kernel_tile.cuh).
 option(ENABLE_TILE "Also build the CUDA Tile kernels (CUDA >= 13.3)" OFF)
 if(ENABLE_TILE)
   if(CMAKE_CUDA_COMPILER_VERSION VERSION_LESS 13.3)
@@ -58,7 +58,7 @@ add_compile_options(
 file(GLOB EXERCISES LIST_DIRECTORIES true "${CMAKE_SOURCE_DIR}/exercises/*")
 foreach(dir ${EXERCISES})
   if(IS_DIRECTORY ${dir})
-    get_filename_component(name ${dir} NAME)       # e.g. 03_reduction
+    get_filename_component(name ${dir} NAME)       # e.g. 02_reduction
     string(REGEX REPLACE "^[0-9]+_" "" exe ${name}) # e.g. reduction
     file(GLOB srcs CONFIGURE_DEPENDS "${dir}/*.cu")
     if(NOT srcs)

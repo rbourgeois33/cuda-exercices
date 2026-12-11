@@ -1,4 +1,4 @@
-// Exercise 03 — reduction (medium)
+// Exercise 02 — reduction (medium)
 //
 //   out[0] = in[0] + in[1] + ... + in[n-1]       n = in.size() >= 1,  out.size() == 1
 //
