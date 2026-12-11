@@ -46,6 +46,12 @@ if(ENABLE_TILE)
   message(STATUS "CUDA Tile enabled (CUDA ${CMAKE_CUDA_COMPILER_VERSION})")
 endif()
 
+# Compile without CPATH / C_INCLUDE_PATH / CPLUS_INCLUDE_PATH: GCC searches them
+# before the toolkit's CCCL (which nvcc passes with -isystem), so a CPATH that
+# points at another CUDA (e.g. 12.x) would mix two versions of CCCL.
+set_property(GLOBAL PROPERTY RULE_LAUNCH_COMPILE
+  "${CMAKE_COMMAND} -E env --unset=CPATH --unset=C_INCLUDE_PATH --unset=CPLUS_INCLUDE_PATH")
+
 add_compile_options(
   "$<$<COMPILE_LANGUAGE:CUDA>:--extended-lambda;--expt-relaxed-constexpr>"
   # Debug: device debug info (-G), assert() enabled in kernels
