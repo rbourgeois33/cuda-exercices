@@ -19,22 +19,55 @@
 namespace ct = cuda::tiles;
 using namespace ct::literals;
 
-// ---------------------------------------------------------------------------
-//  tile: placeholder that computes nothing (fails the check). Write it!
-// ---------------------------------------------------------------------------
-__tile_global__ void vector_add_tile_kernel(float* a, float* b, float* c, int n) {}
+int constexpr tile_dim = 128;
+using tile_shape = ct::shape<tile_dim>;
+
+__tile_global__ void vector_add_tile_kernel(float* a, float* b, float* c, int n) {
+  auto a_view = ct::partition_view{ct::tensor_span{a, ct::extents{n}}, tile_shape{}};
+  auto b_view = ct::partition_view{ct::tensor_span{b, ct::extents{n}}, tile_shape{}};
+  auto c_view = ct::partition_view{ct::tensor_span{c, ct::extents{n}}, tile_shape{}};
+
+  int bid = ct::bid().x;
+
+  c_view.store_masked(a_view.load_masked(bid) + b_view.load_masked(bid), bid);
+}
 
 inline void vector_add_tile(ex::Context& ctx, const ex::fvec& a, const ex::fvec& b, ex::fvec& c) {
-  dim3 grid(1);  // choose the grid
-  vector_add_tile_kernel<<<grid, 1, 0, ctx.stream.get()>>>(const_cast<float*>(a.data()), const_cast<float*>(b.data()),
-                                                           c.data(), int(c.size()));
-}
-// placeholder, solved below
-// REGISTER_VECTOR_ADD("tile", vector_add_tile);
+  int n = int(c.size());
+  int num_blocks = (n + tile_dim - 1) / tile_dim;
 
-// ---------------------------------------------------------------------------
-//  TODO: your versions
-// ---------------------------------------------------------------------------
+  vector_add_tile_kernel<<<num_blocks, 1, 0, ctx.stream.get()>>>(const_cast<float*>(a.data()),
+                                                                 const_cast<float*>(b.data()), c.data(), int(c.size()));
+}
+
+REGISTER_VECTOR_ADD("tile", vector_add_tile);
+
+// Apply  https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-tile-kernels.html#c-performance-tips
+
+__tile_global__ void vector_add_tile_perf_tips_kernel(float* __restrict__ a, float* __restrict__ b,
+                                                      float* __restrict__ c, int n) {
+  a = ct::assume_aligned(a, 16_ic);
+  b = ct::assume_aligned(b, 16_ic);
+  c = ct::assume_aligned(c, 16_ic);
+
+  auto a_view = ct::partition_view{ct::tensor_span{a, ct::extents{n}}, tile_shape{}};
+  auto b_view = ct::partition_view{ct::tensor_span{b, ct::extents{n}}, tile_shape{}};
+  auto c_view = ct::partition_view{ct::tensor_span{c, ct::extents{n}}, tile_shape{}};
+
+  int bid = ct::bid().x;
+
+  c_view.store_masked(a_view.load_masked(bid) + b_view.load_masked(bid), bid);
+}
+
+inline void vector_add_tile_perf_tips(ex::Context& ctx, const ex::fvec& a, const ex::fvec& b, ex::fvec& c) {
+  int n = int(c.size());
+  int num_blocks = (n + tile_dim - 1) / tile_dim;
+
+  vector_add_tile_perf_tips_kernel<<<num_blocks, 1, 0, ctx.stream.get()>>>(
+      const_cast<float*>(a.data()), const_cast<float*>(b.data()), c.data(), int(c.size()));
+}
+
+REGISTER_VECTOR_ADD("tile + perf tips", vector_add_tile_perf_tips);
 
 // Dont apply the mask all the time, assume align and restrict
 
@@ -44,24 +77,24 @@ __tile_global__ void vector_add_tile_mask_kernel(float* __restrict__ a, float* _
   b = ct::assume_aligned(b, 16_ic);
   c = ct::assume_aligned(c, 16_ic);
 
-  auto a_view = ct::partition_view{ct::tensor_span{a, ct::extents{n}}, ct::shape{1024_ic}};
-  auto b_view = ct::partition_view{ct::tensor_span{b, ct::extents{n}}, ct::shape{1024_ic}};
-  auto c_view = ct::partition_view{ct::tensor_span{c, ct::extents{n}}, ct::shape{1024_ic}};
+  auto a_view = ct::partition_view{ct::tensor_span{a, ct::extents{n}}, tile_shape{}};
+  auto b_view = ct::partition_view{ct::tensor_span{b, ct::extents{n}}, tile_shape{}};
+  auto c_view = ct::partition_view{ct::tensor_span{c, ct::extents{n}}, tile_shape{}};
 
-  int bid = ct::bid().x;      // block index = tile index
-  int last = (n - 1) / 1024;  // index of the last tile
+  int bid = ct::bid().x;
 
-  if (bid == last && n % 1024 != 0)
-    c_view.store_masked(a_view.load_masked(bid) + b_view.load_masked(bid), bid);  // partial last tile
+  int last_block = (n - 1) / 1024;
+
+  if (bid == last_block && n % 1024 != 0)
+    c_view.store_masked(a_view.load_masked(bid) + b_view.load_masked(bid), bid);
   else
-    c_view.store(a_view.load(bid) + b_view.load(bid), bid);  // full tile
+    c_view.store(a_view.load(bid) + b_view.load(bid), bid);
 }
 
 inline void vector_add_tile_mask(ex::Context& ctx, const ex::fvec& a, const ex::fvec& b, ex::fvec& c) {
-  constexpr int tile_dim = 1024;  // must match the tile shape in the kernel
   int n = int(c.size());
   int num_blocks = (n + tile_dim - 1) / tile_dim;
   vector_add_tile_mask_kernel<<<num_blocks, 1, 0, ctx.stream.get()>>>(const_cast<float*>(a.data()),
                                                                       const_cast<float*>(b.data()), c.data(), n);
 }
-REGISTER_VECTOR_ADD("tile +mask optim", vector_add_tile_mask);
+REGISTER_VECTOR_ADD("tile + mask optim", vector_add_tile_mask);
