@@ -9,10 +9,10 @@ using namespace ct::literals;
 
 int constexpr TILE_DIM = 1024;
 
-template <int TILE_DIM_, typename T>
+template <int TILE_DIM_ARG, typename T>
 inline __tile__ auto tile_view(T* ptr, int n) {
   ptr = ct::assume_aligned(ptr, 16_ic);
-  return ct::partition_view{ct::tensor_span{ptr, ct::extents{n}}, ct::shape<TILE_DIM_>{}};
+  return ct::partition_view{ct::tensor_span{ptr, ct::extents{n}}, ct::shape<TILE_DIM_ARG>{}};
 }
 
 __tile_global__ void reduce_tile_kernel(const float* __restrict__ in, float* __restrict__ out, const int n) {
