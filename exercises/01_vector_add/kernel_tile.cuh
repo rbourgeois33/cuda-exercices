@@ -29,7 +29,8 @@ inline void vector_add_tile(ex::Context& ctx, const ex::fvec& a, const ex::fvec&
   vector_add_tile_kernel<<<grid, 1, 0, ctx.stream.get()>>>(const_cast<float*>(a.data()), const_cast<float*>(b.data()),
                                                            c.data(), int(c.size()));
 }
-REGISTER_VECTOR_ADD("tile", vector_add_tile);
+// placeholder, solved below
+// REGISTER_VECTOR_ADD("tile", vector_add_tile);
 
 // ---------------------------------------------------------------------------
 //  TODO: your versions
