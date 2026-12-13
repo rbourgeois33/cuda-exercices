@@ -50,28 +50,28 @@ struct transpose_smem_kernel {
     const_matrix_view in(in_span.data(), ny, nx);
     matrix_view out(out_span.data(), nx, ny);
 
-    constexpr int block_size = cuda::gpu_thread.static_dims(cuda::block, config).x;
+    constexpr int block_dim = cuda::gpu_thread.static_dims(cuda::block, config).x;
 
-    static_assert(block_size == cuda::gpu_thread.static_dims(cuda::block, config).y);
+    static_assert(block_dim == cuda::gpu_thread.static_dims(cuda::block, config).y);
 
     // Static shared memory
     // padding on nx: row lenght, stride between row.
-    __shared__ float smem_tile[block_size][block_size + PADDING];
+    __shared__ float smem_tile[block_dim][block_dim + PADDING];
 
     auto tid_g = cuda::gpu_thread.index(cuda::grid, config);   // 3D index of this thread in the grid
     auto tid_b = cuda::gpu_thread.index(cuda::block, config);  // 3D index of this thread in the block
     auto bid = cuda::block.index(cuda::grid, config);          // 3D index of this block in the grid
 
-    assert(tid_b.x < block_size);
-    assert(tid_b.y < block_size);
-    assert(bid.y < (ny + block_size - 1) / block_size);
-    assert(bid.x < (nx + block_size - 1) / block_size);
+    assert(tid_b.x < block_dim);
+    assert(tid_b.y < block_dim);
+    assert(bid.y < (ny + block_dim - 1) / block_dim);
+    assert(bid.x < (nx + block_dim - 1) / block_dim);
 
     const auto ix_r = tid_g.x;
     const auto iy_r = tid_g.y;
 
-    const auto ix_w = bid.y * block_size + tid_b.x;
-    const auto iy_w = bid.x * block_size + tid_b.y;
+    const auto ix_w = bid.y * block_dim + tid_b.x;
+    const auto iy_w = bid.x * block_dim + tid_b.y;
 
     // LR: contiguous gmem reads.
     if (iy_r < ny && ix_r < nx) smem_tile[tid_b.y][tid_b.x] = in(iy_r, ix_r);
@@ -83,18 +83,18 @@ struct transpose_smem_kernel {
   }
 };
 
-constexpr int block_size = 32;
+constexpr int block_dim = 32;
 
 void transpose_smem(ex::Context& ctx, const ex::fvec& in, ex::fvec& out, int ny, int nx) {
-  dim3 grid((nx + block_size - 1) / block_size, (ny + block_size - 1) / block_size);
-  auto config = cuda::make_config(cuda::grid_dims(grid), cuda::block_dims<block_size, block_size>());
+  dim3 grid((nx + block_dim - 1) / block_dim, (ny + block_dim - 1) / block_dim);
+  auto config = cuda::make_config(cuda::grid_dims(grid), cuda::block_dims<block_dim, block_dim>());
   cuda::launch(ctx.stream, config, transpose_smem_kernel<0>{}, in, out, ny, nx);
 }
 REGISTER_TRANSPOSE("+ smem", transpose_smem);
 
 void transpose_no_bank_conflicts(ex::Context& ctx, const ex::fvec& in, ex::fvec& out, int ny, int nx) {
-  dim3 grid((nx + block_size - 1) / block_size, (ny + block_size - 1) / block_size);
-  auto config = cuda::make_config(cuda::grid_dims(grid), cuda::block_dims<block_size, block_size>());
+  dim3 grid((nx + block_dim - 1) / block_dim, (ny + block_dim - 1) / block_dim);
+  auto config = cuda::make_config(cuda::grid_dims(grid), cuda::block_dims<block_dim, block_dim>());
   cuda::launch(ctx.stream, config, transpose_smem_kernel<1>{}, in, out, ny, nx);
 }
 REGISTER_TRANSPOSE("+ no bank conflicts", transpose_no_bank_conflicts);

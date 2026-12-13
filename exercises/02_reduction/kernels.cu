@@ -35,17 +35,17 @@ void reduce_naive(ex::Context& ctx, const ex::fvec& in, ex::fvec& out) {
 //  TODO: your versions
 // ---------------------------------------------------------------------------
 
-// Grid stride loop + accumulate in reg: threads_per_block times less gmem atomics
+// Grid stride loop + accumulate in reg: block_dim times less gmem atomics
 struct reduce_grid_stride_loop_kernel {
   template <class Config>
   __device__ void operator()(Config config, cuda::std::span<const float> in, cuda::std::span<float> out) {
-    auto i = cuda::gpu_thread.rank(cuda::grid, config);
-    const auto stride = cuda::gpu_thread.count(cuda::grid, config);
+    auto tid_g = cuda::gpu_thread.rank(cuda::grid, config);
+    const auto nthreads_g = cuda::gpu_thread.count(cuda::grid, config);
 
     float thread_sum = 0.0f;
 
-    for (auto t = i; t < in.size(); t += stride) {
-      thread_sum += in[t];
+    for (auto i = tid_g; i < in.size(); i += nthreads_g) {
+      thread_sum += in[i];
     }
 
     cuda::atomic_ref<float, cuda::thread_scope_device>(out[0]).fetch_add(thread_sum);
@@ -55,14 +55,13 @@ struct reduce_grid_stride_loop_kernel {
 void reduce_grid_stride_loop(ex::Context& ctx, const ex::fvec& in, ex::fvec& out) {
   cuda::fill_bytes(ctx.stream, out, 0);  // out[0] = 0.f  (out holds garbage on entry)
 
-  int constexpr threads_per_block = 512;
+  constexpr int block_dim = 512;
 
   const int max_threads_per_sm = ctx.max_threads_per_multiprocessor;
-  const int block_per_sm = max_threads_per_sm / threads_per_block;
+  const int blocks_per_sm = max_threads_per_sm / block_dim;
   const int num_sms = ctx.num_sms;
 
-  static auto config =
-      cuda::make_config(cuda::grid_dims(num_sms * block_per_sm), cuda::block_dims<threads_per_block>());
+  static auto config = cuda::make_config(cuda::grid_dims(num_sms * blocks_per_sm), cuda::block_dims<block_dim>());
 
   cuda::launch(ctx.stream, config, reduce_grid_stride_loop_kernel{}, in, out);
 }
@@ -75,39 +74,38 @@ REGISTER_REDUCE("+ grid stride loop", reduce_grid_stride_loop);
 struct reduce_smem_kernel {
   template <class Config>
   __device__ void operator()(Config config, cuda::std::span<const float> in, cuda::std::span<float> out) {
-    auto i = cuda::gpu_thread.rank(cuda::grid, config);
-    auto bi = cuda::gpu_thread.rank(cuda::block, config);
-    const auto stride = cuda::gpu_thread.count(cuda::grid, config);
+    auto tid_g = cuda::gpu_thread.rank(cuda::grid, config);
+    auto tid_b = cuda::gpu_thread.rank(cuda::block, config);
+    const auto nthreads_g = cuda::gpu_thread.count(cuda::grid, config);
     float thread_sum = 0.0f;
 
-    float __shared__ smem;
+    float __shared__ smem_sum;
 
-    if (bi == 0) smem = 0.0f;
+    if (tid_b == 0) smem_sum = 0.0f;
 
     __syncthreads();
 
-    for (auto t = i; t < in.size(); t += stride) {
-      thread_sum += in[t];
+    for (auto i = tid_g; i < in.size(); i += nthreads_g) {
+      thread_sum += in[i];
     }
 
-    cuda::atomic_ref<float, cuda::thread_scope_block>(smem).fetch_add(thread_sum);
+    cuda::atomic_ref<float, cuda::thread_scope_block>(smem_sum).fetch_add(thread_sum);
     __syncthreads();
 
-    if (bi == 0) cuda::atomic_ref<float, cuda::thread_scope_device>(out[0]).fetch_add(smem);
+    if (tid_b == 0) cuda::atomic_ref<float, cuda::thread_scope_device>(out[0]).fetch_add(smem_sum);
   }
 };
 
 void reduce_smem(ex::Context& ctx, const ex::fvec& in, ex::fvec& out) {
   cuda::fill_bytes(ctx.stream, out, 0);  // out[0] = 0.f  (out holds garbage on entry)
 
-  int constexpr threads_per_block = 512;
+  constexpr int block_dim = 512;
 
   const int max_threads_per_sm = ctx.max_threads_per_multiprocessor;
-  const int block_per_sm = max_threads_per_sm / threads_per_block;
+  const int blocks_per_sm = max_threads_per_sm / block_dim;
   const int num_sms = ctx.num_sms;
 
-  static auto config =
-      cuda::make_config(cuda::grid_dims(num_sms * block_per_sm), cuda::block_dims<threads_per_block>());
+  static auto config = cuda::make_config(cuda::grid_dims(num_sms * blocks_per_sm), cuda::block_dims<block_dim>());
 
   cuda::launch(ctx.stream, config, reduce_smem_kernel{}, in, out);
 }
@@ -130,43 +128,42 @@ __device__ __forceinline__ float warp_reduce_sum(float v) {
 struct reduce_warp_shuffle_kernel {
   template <class Config>
   __device__ void operator()(Config config, cuda::std::span<const float> in, cuda::std::span<float> out) {
-    auto i = cuda::gpu_thread.rank(cuda::grid, config);
-    auto bi = cuda::gpu_thread.rank(cuda::block, config);
-    auto wi = cuda::gpu_thread.rank(cuda::warp);
+    auto tid_g = cuda::gpu_thread.rank(cuda::grid, config);
+    auto tid_b = cuda::gpu_thread.rank(cuda::block, config);
+    auto tid_w = cuda::gpu_thread.rank(cuda::warp);
 
-    const auto stride = cuda::gpu_thread.count(cuda::grid, config);
+    const auto nthreads_g = cuda::gpu_thread.count(cuda::grid, config);
     float thread_sum = 0.0f;
 
-    float __shared__ smem;
+    float __shared__ smem_sum;
 
-    if (bi == 0) smem = 0.0f;
+    if (tid_b == 0) smem_sum = 0.0f;
     __syncthreads();
 
-    for (auto t = i; t < in.size(); t += stride) {
-      thread_sum += in[t];
+    for (auto i = tid_g; i < in.size(); i += nthreads_g) {
+      thread_sum += in[i];
     }
 
     thread_sum = warp_reduce_sum(thread_sum);
 
-    if (wi == 0) cuda::atomic_ref<float, cuda::thread_scope_block>(smem).fetch_add(thread_sum);
+    if (tid_w == 0) cuda::atomic_ref<float, cuda::thread_scope_block>(smem_sum).fetch_add(thread_sum);
 
     __syncthreads();
 
-    if (bi == 0) cuda::atomic_ref<float, cuda::thread_scope_device>(out[0]).fetch_add(smem);
+    if (tid_b == 0) cuda::atomic_ref<float, cuda::thread_scope_device>(out[0]).fetch_add(smem_sum);
   }
 };
 
 void reduce_warp_shuffle(ex::Context& ctx, const ex::fvec& in, ex::fvec& out) {
   cuda::fill_bytes(ctx.stream, out, 0);  // out[0] = 0.f  (out holds garbage on entry)
 
-  int constexpr threads_per_block = 512;
+  constexpr int block_dim = 512;
 
   const int max_threads_per_sm = ctx.max_threads_per_multiprocessor;
-  const int block_per_sm = max_threads_per_sm / threads_per_block;
+  const int blocks_per_sm = max_threads_per_sm / block_dim;
   const int num_sms = ctx.num_sms;
 
-  static auto config =
-      cuda::make_config(cuda::grid_dims(num_sms * block_per_sm), cuda::block_dims<threads_per_block>());
+  static auto config = cuda::make_config(cuda::grid_dims(num_sms * blocks_per_sm), cuda::block_dims<block_dim>());
 
   cuda::launch(ctx.stream, config, reduce_warp_shuffle_kernel{}, in, out);
 }
@@ -179,33 +176,32 @@ REGISTER_REDUCE("+ warp shuffle", reduce_warp_shuffle);
 struct reduce_no_smem_kernel {
   template <class Config>
   __device__ void operator()(Config config, cuda::std::span<const float> in, cuda::std::span<float> out) {
-    auto i = cuda::gpu_thread.rank(cuda::grid, config);
-    auto wi = cuda::gpu_thread.rank(cuda::warp);
+    auto tid_g = cuda::gpu_thread.rank(cuda::grid, config);
+    auto tid_w = cuda::gpu_thread.rank(cuda::warp);
 
-    const auto stride = cuda::gpu_thread.count(cuda::grid, config);
+    const auto nthreads_g = cuda::gpu_thread.count(cuda::grid, config);
     float thread_sum = 0.0f;
 
-    for (auto t = i; t < in.size(); t += stride) {
-      thread_sum += in[t];
+    for (auto i = tid_g; i < in.size(); i += nthreads_g) {
+      thread_sum += in[i];
     }
 
     thread_sum = warp_reduce_sum(thread_sum);
 
-    if (wi == 0) cuda::atomic_ref<float, cuda::thread_scope_device>(out[0]).fetch_add(thread_sum);
+    if (tid_w == 0) cuda::atomic_ref<float, cuda::thread_scope_device>(out[0]).fetch_add(thread_sum);
   }
 };
 
 void reduce_no_smem(ex::Context& ctx, const ex::fvec& in, ex::fvec& out) {
   cuda::fill_bytes(ctx.stream, out, 0);  // out[0] = 0.f  (out holds garbage on entry)
 
-  int constexpr threads_per_block = 512;
+  constexpr int block_dim = 512;
 
   const int max_threads_per_sm = ctx.max_threads_per_multiprocessor;
-  const int block_per_sm = max_threads_per_sm / threads_per_block;
+  const int blocks_per_sm = max_threads_per_sm / block_dim;
   const int num_sms = ctx.num_sms;
 
-  static auto config =
-      cuda::make_config(cuda::grid_dims(num_sms * block_per_sm), cuda::block_dims<threads_per_block>());
+  static auto config = cuda::make_config(cuda::grid_dims(num_sms * blocks_per_sm), cuda::block_dims<block_dim>());
 
   cuda::launch(ctx.stream, config, reduce_no_smem_kernel{}, in, out);
 }

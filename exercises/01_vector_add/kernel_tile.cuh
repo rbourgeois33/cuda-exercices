@@ -43,25 +43,24 @@ __tile_global__ void vector_add_tile_mask_kernel(float* __restrict__ a, float* _
   b = ct::assume_aligned(b, 16_ic);
   c = ct::assume_aligned(c, 16_ic);
 
-  auto av = ct::partition_view{ct::tensor_span{a, ct::extents{n}}, ct::shape{1024_ic}};
-  auto bv = ct::partition_view{ct::tensor_span{b, ct::extents{n}}, ct::shape{1024_ic}};
-  auto cv = ct::partition_view{ct::tensor_span{c, ct::extents{n}}, ct::shape{1024_ic}};
+  auto a_view = ct::partition_view{ct::tensor_span{a, ct::extents{n}}, ct::shape{1024_ic}};
+  auto b_view = ct::partition_view{ct::tensor_span{b, ct::extents{n}}, ct::shape{1024_ic}};
+  auto c_view = ct::partition_view{ct::tensor_span{c, ct::extents{n}}, ct::shape{1024_ic}};
 
-  int t = ct::bid().x;
+  int bid = ct::bid().x;      // block index = tile index
   int last = (n - 1) / 1024;  // index of the last tile
 
-  if (t == last && n % 1024 != 0)
-    cv.store_masked(av.load_masked(t) + bv.load_masked(t), t);  // partial last tile
+  if (bid == last && n % 1024 != 0)
+    c_view.store_masked(a_view.load_masked(bid) + b_view.load_masked(bid), bid);  // partial last tile
   else
-    cv.store(av.load(t) + bv.load(t), t);  // full tile
+    c_view.store(a_view.load(bid) + b_view.load(bid), bid);  // full tile
 }
 
 inline void vector_add_tile_mask(ex::Context& ctx, const ex::fvec& a, const ex::fvec& b, ex::fvec& c) {
-  constexpr int tile = 1024;
+  constexpr int tile_dim = 1024;  // must match the tile shape in the kernel
   int n = int(c.size());
-  int num_blocks = (n + tile - 1) / tile;
+  int num_blocks = (n + tile_dim - 1) / tile_dim;
   vector_add_tile_mask_kernel<<<num_blocks, 1, 0, ctx.stream.get()>>>(const_cast<float*>(a.data()),
                                                                       const_cast<float*>(b.data()), c.data(), n);
 }
 REGISTER_VECTOR_ADD("tile +mask optim", vector_add_tile_mask);
-
