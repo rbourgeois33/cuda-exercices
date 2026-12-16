@@ -56,7 +56,7 @@ struct histogram_smem_kernel {
     __syncthreads();
     // stride loop to write from
     for (auto i = tid_b; i < hist.size(); i += block_size) {
-      cuda::atomic_ref<unsigned, cuda::thread_scope_block>(hist[i]).fetch_add(smem[i], cuda::memory_order_relaxed);
+      cuda::atomic_ref<unsigned, cuda::thread_scope_device>(hist[i]).fetch_add(smem[i], cuda::memory_order_relaxed);
     }
   }
 };
@@ -105,7 +105,7 @@ struct histogram_grid_stride_loop_kernel {
     __syncthreads();
     // stride loop to write from
     for (auto i = tid_b; i < hist.size(); i += block_size) {
-      cuda::atomic_ref<unsigned, cuda::thread_scope_block>(hist[i]).fetch_add(smem[i], cuda::memory_order_relaxed);
+      cuda::atomic_ref<unsigned, cuda::thread_scope_device>(hist[i]).fetch_add(smem[i], cuda::memory_order_relaxed);
     }
   }
 };

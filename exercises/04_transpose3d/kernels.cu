@@ -99,4 +99,4 @@ void transpose3d_no_bank_conflicts(ex::Context& ctx, const ex::fvec& in, ex::fve
   auto config = cuda::make_config(cuda::grid_dims(grid), cuda::block_dims<block_dim, block_dim, block_dim>());
   cuda::launch(ctx.stream, config, transpose3d_smem_kernel<1>{}, in, out, nz, ny, nx);
 }
-REGISTER_TRANSPOSE3D("+ no bank conflicts ", transpose3d_smem);
+REGISTER_TRANSPOSE3D("+ no bank conflicts ", transpose3d_no_bank_conflicts);
