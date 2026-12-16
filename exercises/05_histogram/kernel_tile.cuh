@@ -21,7 +21,7 @@ inline __tile__ auto tile_view(T* ptr, int n) {
   return ct::partition_view{ct::tensor_span{ptr, ct::extents{n}}, ct::shape<TILE_DIM_ARG>{}};
 }
 
-__tile_global__ void histogram_tile_kernel(float* in, unsigned* hist, int n, int nbins) {
+__tile_global__ void histogram_tile_kernel(float* __restrict__ in, unsigned* __restrict__ hist, int n, int nbins) {
   auto in_view = tile_view<TILE_DIM>(in, n);
 
   auto bid = ct::bid().x;

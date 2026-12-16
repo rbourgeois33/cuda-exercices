@@ -44,8 +44,9 @@ struct reduce_grid_stride_loop_kernel {
 
     float thread_sum = 0.0f;
 
+    const float* __restrict__ in_ptr = in.data();
     for (auto i = tid_g; i < in.size(); i += nthreads_g) {
-      thread_sum += in[i];
+      thread_sum += in_ptr[i];
     }
 
     cuda::atomic_ref<float, cuda::thread_scope_device>(out[0]).fetch_add(thread_sum);
@@ -85,8 +86,9 @@ struct reduce_smem_kernel {
 
     __syncthreads();
 
+    const float* __restrict__ in_ptr = in.data();
     for (auto i = tid_g; i < in.size(); i += nthreads_g) {
-      thread_sum += in[i];
+      thread_sum += in_ptr[i];
     }
 
     cuda::atomic_ref<float, cuda::thread_scope_block>(smem_sum).fetch_add(thread_sum);
@@ -140,8 +142,9 @@ struct reduce_warp_shuffle_kernel {
     if (tid_b == 0) smem_sum = 0.0f;
     __syncthreads();
 
+    const float* __restrict__ in_ptr = in.data();
     for (auto i = tid_g; i < in.size(); i += nthreads_g) {
-      thread_sum += in[i];
+      thread_sum += in_ptr[i];
     }
 
     thread_sum = warp_reduce_sum(thread_sum);
@@ -182,8 +185,9 @@ struct reduce_no_smem_kernel {
     const auto nthreads_g = cuda::gpu_thread.count(cuda::grid, config);
     float thread_sum = 0.0f;
 
+    const float* __restrict__ in_ptr = in.data();
     for (auto i = tid_g; i < in.size(); i += nthreads_g) {
-      thread_sum += in[i];
+      thread_sum += in_ptr[i];
     }
 
     thread_sum = warp_reduce_sum(thread_sum);

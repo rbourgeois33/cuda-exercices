@@ -192,12 +192,13 @@ template <typename T>
 inline __device__ void load_from_gmem_to_registers(int dlb_bid, cuda::std::span<const T> in, T* thread_value,
                                                    int size) {
   const int tid_b = cuda::gpu_thread.rank(cuda::block);
+  const T* __restrict__ in_ptr = in.data();
   int global_thread_base = dlb_bid * WPT * BLOCK_DIM + tid_b;  // No stride between threads !!!
 #pragma unroll
   for (int k = 0; k < WPT; k++) {
     const int thread_offset = k * BLOCK_DIM;
     const int i_global = global_thread_base + thread_offset;
-    thread_value[k] = (i_global < size) ? in[i_global] : 0;
+    thread_value[k] = (i_global < size) ? in_ptr[i_global] : 0;
   }
   __syncthreads();
 }
@@ -207,12 +208,13 @@ template <typename T>
 inline __device__ void store_from_registers_to_gmem(int dlb_bid, cuda::std::span<T> out, T* thread_value, int size,
                                                     T prefix) {
   const int tid_b = cuda::gpu_thread.rank(cuda::block);
+  T* __restrict__ out_ptr = out.data();
   int global_thread_base = dlb_bid * WPT * BLOCK_DIM + tid_b;  // No stride between threads !!!
 #pragma unroll
   for (int k = 0; k < WPT; k++) {
     const int thread_offset = k * BLOCK_DIM;
     const int i = global_thread_base + thread_offset;
-    if (i < size) out[i] = thread_value[k] + prefix;
+    if (i < size) out_ptr[i] = thread_value[k] + prefix;
   }
 }
 

@@ -16,7 +16,7 @@ inline __tile__ auto tile_view(T* ptr, int nx, int ny) {
   return ct::partition_view{ct::tensor_span{ptr, ct::extents{nx, ny}}, ct::shape<TILE_DIM_ARG_X, TILE_DIM_ARG_Y>{}};
 }
 
-__tile_global__ void transpose_tile_kernel(float* in, float* out, int ny, int nx) {
+__tile_global__ void transpose_tile_kernel(float* __restrict__ in, float* __restrict__ out, int ny, int nx) {
   auto in_view = tile_view<TILE_DIM_Y, TILE_DIM_X>(in, ny, nx);
   auto out_view = tile_view<TILE_DIM_X, TILE_DIM_Y>(out, nx, ny);
 

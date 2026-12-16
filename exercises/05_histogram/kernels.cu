@@ -37,8 +37,9 @@ struct histogram_smem_kernel {
     auto tid_b = cuda::gpu_thread.rank(cuda::block, config);
     auto block_size = cuda::gpu_thread.count(cuda::block, config);
 
+    const float* __restrict__ in_ptr = in.data();
     bool valid = tid_g < in.size();
-    float x = valid ? in[tid_g] : -1.0f;
+    float x = valid ? in_ptr[tid_g] : -1.0f;
     valid = valid && (x >= 0.f && x < 1.f);
 
     int hist_idx = int(x * hist.size());
@@ -92,8 +93,9 @@ struct histogram_grid_stride_loop_kernel {
     __syncthreads();
 
     // grid stride loop, less blocks in total
+    const float* __restrict__ in_ptr = in.data();
     for (auto i = tid_g; i < in.size(); i += nthreads_g) {
-      const auto x = in[i];
+      const auto x = in_ptr[i];
       bool valid = (x >= 0.f && x < 1.f);
       int hist_idx = int(x * hist.size());
       if (valid)

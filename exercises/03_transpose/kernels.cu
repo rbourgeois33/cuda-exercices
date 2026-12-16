@@ -41,14 +41,18 @@ REGISTER_TRANSPOSE("naive", transpose_naive);
 // ---------------------------------------------------------------------------
 //  TODO: your versions
 // ---------------------------------------------------------------------------
+#include <cuda/mdspan>  // cuda::restrict_mdspan: mdspan whose accessor is __restrict__
+
+using restrict_matrix_view = cuda::restrict_mdspan<float, cuda::std::dextents<std::size_t, 2>>;
+using restrict_const_matrix_view = cuda::restrict_mdspan<const float, cuda::std::dextents<std::size_t, 2>>;
 
 template <int PADDING>
 struct transpose_smem_kernel {
   template <class Config>
   __device__ void operator()(Config config, cuda::std::span<const float> in_span, cuda::std::span<float> out_span,
                              int ny, int nx) {
-    const_matrix_view in(in_span.data(), ny, nx);
-    matrix_view out(out_span.data(), nx, ny);
+    restrict_const_matrix_view in(in_span.data(), ny, nx);
+    restrict_matrix_view out(out_span.data(), nx, ny);
 
     constexpr int block_dim = cuda::gpu_thread.static_dims(cuda::block, config).x;
 

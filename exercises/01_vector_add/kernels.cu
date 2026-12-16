@@ -59,7 +59,10 @@ struct vector_add_grid_stride_loop_kernel {
     auto tid_g = cuda::gpu_thread.rank(cuda::grid, config);
 
     const auto nthreads_g = cuda::gpu_thread.count(cuda::grid, config);
-    for (auto i = tid_g; i < c.size(); i += nthreads_g) c[i] = a[i] + b[i];
+    const float* __restrict__ a_ptr = a.data();
+    const float* __restrict__ b_ptr = b.data();
+    float* __restrict__ c_ptr = c.data();
+    for (auto i = tid_g; i < c.size(); i += nthreads_g) c_ptr[i] = a_ptr[i] + b_ptr[i];
   }
 };
 
@@ -92,9 +95,12 @@ struct vector_add_vecto_kernel {
     const auto tid_g = cuda::gpu_thread.rank(cuda::grid, config);
     const auto nthreads_g = cuda::gpu_thread.count(cuda::grid, config);
 
-    const float4* a4 = reinterpret_cast<const float4*>(a.data());
-    const float4* b4 = reinterpret_cast<const float4*>(b.data());
-    float4* c4 = reinterpret_cast<float4*>(c.data());
+    const float* __restrict__ a_ptr = a.data();
+    const float* __restrict__ b_ptr = b.data();
+    float* __restrict__ c_ptr = c.data();
+    const float4* __restrict__ a4 = reinterpret_cast<const float4*>(a_ptr);
+    const float4* __restrict__ b4 = reinterpret_cast<const float4*>(b_ptr);
+    float4* __restrict__ c4 = reinterpret_cast<float4*>(c_ptr);
 
     // 128 bit load/stores. The vectorized vectors are smaller. Limit is n_vec4=n/4
     for (auto i = tid_g; i < n_vec4; i += nthreads_g) {
@@ -108,7 +114,7 @@ struct vector_add_vecto_kernel {
     // for instance, with n=19, n/4=4. Vecto treaded scalal elements up to 15. 16 17 18 are still to be done (scalar
     // way) We finish with a classical grid stride-loop starting at the remainder
     if constexpr (REMAINDER) {
-      for (auto i = n_vec4 * 4 + tid_g; i < n; i += nthreads_g) c[i] = a[i] + b[i];
+      for (auto i = n_vec4 * 4 + tid_g; i < n; i += nthreads_g) c_ptr[i] = a_ptr[i] + b_ptr[i];
     }
   }
 };
@@ -145,9 +151,12 @@ struct vector_add_ILP_kernel {
     const auto tid_g = cuda::gpu_thread.rank(cuda::grid, config);
     const auto nthreads_g = cuda::gpu_thread.count(cuda::grid, config);
 
-    const float4* a4 = reinterpret_cast<const float4*>(a.data());
-    const float4* b4 = reinterpret_cast<const float4*>(b.data());
-    float4* c4 = reinterpret_cast<float4*>(c.data());
+    const float* __restrict__ a_ptr = a.data();
+    const float* __restrict__ b_ptr = b.data();
+    float* __restrict__ c_ptr = c.data();
+    const float4* __restrict__ a4 = reinterpret_cast<const float4*>(a_ptr);
+    const float4* __restrict__ b4 = reinterpret_cast<const float4*>(b_ptr);
+    float4* __restrict__ c4 = reinterpret_cast<float4*>(c_ptr);
 
     // Registers in which we store data so that there is more ILP
     float4 a_ilp[ILP];
@@ -177,7 +186,7 @@ struct vector_add_ILP_kernel {
     }
 
     if constexpr (REMAINDER) {
-      for (auto i = n_vec4 * 4 + tid_g; i < n; i += nthreads_g) c[i] = a[i] + b[i];
+      for (auto i = n_vec4 * 4 + tid_g; i < n; i += nthreads_g) c_ptr[i] = a_ptr[i] + b_ptr[i];
     }
   }
 };

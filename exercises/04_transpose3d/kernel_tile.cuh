@@ -21,7 +21,7 @@ inline __tile__ auto tile_view(T* ptr, int nx, int ny, int nz) {
 // ---------------------------------------------------------------------------
 //  tile: placeholder that computes nothing (fails the check). Write it!
 // ---------------------------------------------------------------------------
-__tile_global__ void transpose3d_tile_kernel(float* in, float* out, int nz, int ny, int nx) {
+__tile_global__ void transpose3d_tile_kernel(float* __restrict__ in, float* __restrict__ out, int nz, int ny, int nx) {
   auto in_view = tile_view<TILE_DIM_Z, TILE_DIM_Y, TILE_DIM_X>(in, nz, ny, nx);
   auto out_view = tile_view<TILE_DIM_X, TILE_DIM_Y, TILE_DIM_Z>(out, nx, ny, nz);
 
