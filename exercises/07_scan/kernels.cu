@@ -26,7 +26,7 @@ struct scan_naive_kernel {
 };
 
 void scan_naive(ex::Context& ctx, const ex::fvec& in, ex::fvec& out) {
-  constexpr int block_dim = 13;
+  constexpr int block_dim = 256;
   auto config = cuda::distribute<block_dim>(int(in.size()));
   cuda::launch(ctx.stream, config, scan_naive_kernel{}, in, out);
 }

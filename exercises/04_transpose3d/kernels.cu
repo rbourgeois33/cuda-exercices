@@ -31,7 +31,7 @@ struct transpose3d_naive_kernel {
 };
 
 void transpose3d_naive(ex::Context& ctx, const ex::fvec& in, ex::fvec& out, int nz, int ny, int nx) {
-  constexpr int block_dim_x = 13, block_dim_y = 13;
+  constexpr int block_dim_x = 32, block_dim_y = 8;
   dim3 grid((nx + block_dim_x - 1) / block_dim_x, (ny + block_dim_y - 1) / block_dim_y, nz);
   auto config = cuda::make_config(cuda::grid_dims(grid), cuda::block_dims<block_dim_x, block_dim_y>());
   cuda::launch(ctx.stream, config, transpose3d_naive_kernel{}, in, out, nz, ny, nx);

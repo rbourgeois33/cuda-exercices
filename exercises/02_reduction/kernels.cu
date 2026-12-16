@@ -24,7 +24,7 @@ struct reduce_naive_kernel {
 
 void reduce_naive(ex::Context& ctx, const ex::fvec& in, ex::fvec& out) {
   cuda::fill_bytes(ctx.stream, out, 0);  // out[0] = 0.f  (out holds garbage on entry)
-  constexpr int block_dim = 13;
+  constexpr int block_dim = 256;
   auto config = cuda::distribute<block_dim>(int(in.size()));
   cuda::launch(ctx.stream, config, reduce_naive_kernel{}, in, out);
 }

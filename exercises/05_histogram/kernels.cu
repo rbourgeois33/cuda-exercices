@@ -29,7 +29,7 @@ struct histogram_naive_kernel {
 
 void histogram_naive(ex::Context& ctx, const ex::fvec& in, ex::dvec<unsigned>& hist) {
   cuda::fill_bytes(ctx.stream, hist, 0);  // hist holds garbage on entry
-  constexpr int block_dim = 13;
+  constexpr int block_dim = 256;
   auto config = cuda::distribute<block_dim>(int(in.size()));
   cuda::launch(ctx.stream, config, histogram_naive_kernel{}, in, hist);
 }

@@ -27,7 +27,7 @@ struct vector_add_naive_kernel {
 };
 
 void vector_add_naive(ex::Context& ctx, const ex::fvec& a, const ex::fvec& b, ex::fvec& c) {
-  constexpr int block_dim = 13;  // threads per block
+  constexpr int block_dim = 256;  // threads per block
   auto config = cuda::distribute<block_dim>(int(c.size()));
   // classic CUDA: int num_blocks = (n + block_dim - 1) / block_dim;
 
